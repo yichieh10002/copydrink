@@ -354,10 +354,40 @@ export function validateItem(item: AdminItem, document: AdminDocument) {
   return errors;
 }
 
-export function upsertItem(document: AdminDocument, item: AdminItem) {
+export type ItemPlacement =
+  { type: "first" | "last" } | { type: "after"; itemId: string };
+
+export function upsertItem(
+  document: AdminDocument,
+  item: AdminItem,
+  placement: ItemPlacement = { type: "first" },
+) {
   const next = clone(document),
     index = next.items.findIndex((i) => i.id === item.id);
-  if (index < 0) next.items.push(item);
-  else next.items[index] = item;
+  if (index >= 0) {
+    next.items[index] = item;
+    return next;
+  }
+  const sameCategory = (other: AdminItem) =>
+    item.categoryId
+      ? other.categoryId === item.categoryId ||
+        (!other.categoryId && other.menuCategory === item.menuCategory)
+      : other.menuCategory === item.menuCategory;
+  const matches = next.items
+    .map((other, index) => (sameCategory(other) ? index : -1))
+    .filter((index) => index >= 0);
+  const afterIndex =
+    placement.type === "after"
+      ? next.items.findIndex(
+          (other) => other.id === placement.itemId && sameCategory(other),
+        )
+      : -1;
+  const insertAt =
+    afterIndex >= 0
+      ? afterIndex + 1
+      : placement.type === "last"
+        ? (matches.at(-1) ?? next.items.length - 1) + 1
+        : (matches[0] ?? next.items.length);
+  next.items.splice(insertAt, 0, item);
   return next;
 }

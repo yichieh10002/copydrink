@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminClient, AdminRequestError } from "./client";
-import { buildItem, upsertItem } from "./model";
+import { buildItem, upsertItem, type ItemPlacement } from "./model";
 import {
   clone,
   type Draft,
@@ -230,10 +230,14 @@ export function AdminWorkspace() {
     });
     return succeeded;
   }
-  async function saveItem(item: AdminItem, addNext: boolean) {
+  async function saveItem(
+    item: AdminItem,
+    addNext: boolean,
+    placement: ItemPlacement,
+  ) {
     if (!draft) return false;
     const success = await save(
-      upsertItem(draft.document, item),
+      upsertItem(draft.document, item, placement),
       "飲料已儲存，",
     );
     if (success) {

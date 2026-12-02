@@ -454,6 +454,44 @@ test("複製／新建飲料需要分類與杯型，0 元價格有效", () => {
   assert.equal(document.items.length, 3);
 });
 
+test("新品可一次插入分類最前、最後或指定飲料之後；編輯保留原位置", () => {
+  const item = {
+    ...document.items[0],
+    id: "new",
+    name: "新品奶茶",
+  };
+  assert.deepEqual(
+    upsertItem(document, item).items.map((drink) => drink.id),
+    ["new", "first", "second", "third"],
+  );
+  assert.deepEqual(
+    upsertItem(document, item, { type: "last" }).items.map((drink) => drink.id),
+    ["first", "second", "third", "new"],
+  );
+  assert.deepEqual(
+    upsertItem(document, item, { type: "after", itemId: "first" }).items.map(
+      (drink) => drink.id,
+    ),
+    ["first", "new", "second", "third"],
+  );
+  assert.deepEqual(
+    upsertItem(document, item, { type: "after", itemId: "second" }).items.map(
+      (drink) => drink.id,
+    ),
+    ["new", "first", "second", "third"],
+  );
+  assert.deepEqual(
+    upsertItem(document, { ...document.items[2], name: "改名" }).items.map(
+      (drink) => drink.id,
+    ),
+    ["first", "second", "third"],
+  );
+  assert.deepEqual(
+    document.items.map((drink) => drink.id),
+    ["first", "second", "third"],
+  );
+});
+
 test("拒絕無效價格與超長內部欄位", () => {
   const item: AdminItem = {
     ...document.items[0],
