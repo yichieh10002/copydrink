@@ -3,7 +3,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import type { AdminDocument, AdminItem } from "../types";
 import { clone } from "../types";
-import { validateItem } from "../model";
+import { validateItem, type ItemPlacement } from "../model";
 import { FormField, GrowingTextarea } from "./FormField";
 import { ItemOptions } from "./ItemOptions";
 
@@ -12,7 +12,11 @@ type Props = {
   initial: AdminItem;
   busy: boolean;
   onClose: () => void;
-  onSave: (item: AdminItem, addNext: boolean) => Promise<boolean>;
+  onSave: (
+    item: AdminItem,
+    addNext: boolean,
+    placement: ItemPlacement,
+  ) => Promise<boolean>;
 };
 
 export function ItemEditor({
@@ -26,6 +30,14 @@ export function ItemEditor({
   const [tagsText, setTagsText] = useState((initial.tags || []).join("\n"));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
+  const [placement, setPlacement] = useState("first");
+  const isNew = !document.items.some((existing) => existing.id === initial.id);
+  const categoryItems = document.items.filter((existing) =>
+    item.categoryId
+      ? existing.categoryId === item.categoryId ||
+        (!existing.categoryId && existing.menuCategory === item.menuCategory)
+      : existing.menuCategory === item.menuCategory,
+  );
   const types =
     document.brand.cupTypes ||
     [...new Set(document.items.flatMap((i) => i.cups.map((c) => c.size)))].map(
@@ -145,7 +157,10 @@ export function ItemEditor({
         ?.scrollIntoView({ block: "center", behavior: "smooth" });
       return;
     }
-    const saved = await onSave(updated, addNext);
+    const position: ItemPlacement = placement.startsWith("after:")
+      ? { type: "after", itemId: placement.slice(6) }
+      : { type: placement === "last" ? "last" : "first" };
+    const saved = await onSave(updated, addNext, position);
     if (saved) setDirty(false);
   }
   return (
@@ -222,6 +237,7 @@ export function ItemEditor({
                     const category = document.brand.categories?.find(
                       (c) => c.id === e.target.value,
                     );
+                    setPlacement("first");
                     update({
                       ...item,
                       categoryId: category?.id,
@@ -237,6 +253,26 @@ export function ItemEditor({
                   ))}
                 </select>
               </FormField>
+              {isNew && (
+                <FormField label="新增後的位置">
+                  <select
+                    className="admin-input"
+                    value={placement}
+                    onChange={(e) => {
+                      setPlacement(e.target.value);
+                      setDirty(true);
+                    }}
+                  >
+                    <option value="first">此分類最前面（新品預設）</option>
+                    <option value="last">此分類最後面</option>
+                    {categoryItems.map((existing) => (
+                      <option key={existing.id} value={`after:${existing.id}`}>
+                        放在「{existing.name}」之後
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              )}
             </div>
             <FormField
               label="商品介紹"
