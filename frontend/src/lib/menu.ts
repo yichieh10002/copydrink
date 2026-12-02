@@ -137,9 +137,14 @@ export function effectiveGroups(
         item.variants.filter((v) => v.size === cup.size).map((v) => v.temp),
       );
       if (temps.size)
-        choices = choices.filter((c) =>
-          temps.has({ cold: "冷", warm: "溫", hot: "熱" }[temperature(c)]),
-        );
+        choices = choices.filter((c) => {
+          const kind = temperature(c);
+          // 舊資料只記冷／熱；店家後來新增的溫飲沿用可熱飲杯型。
+          return (
+            temps.has({ cold: "冷", warm: "溫", hot: "熱" }[kind]) ||
+            (kind === "warm" && temps.has("熱"))
+          );
+        });
     }
     if (
       g.role === "temperature" &&
