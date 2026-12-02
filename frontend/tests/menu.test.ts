@@ -102,6 +102,34 @@ test("熱飲只在中杯可選，並與加價選項相連", () => {
   assert.equal(priceFor(item.cups[1], "north")! + hot.price!, 40);
 });
 
+test("舊版冷熱杯型可沿用店家新增的溫飲，純冷飲仍不顯示溫熱", () => {
+  const d = document();
+  const item = d.items[0];
+  d.brand.optionGroups![1].choices = [
+    cold,
+    { id: "warm", label: "溫", price: 0 },
+    hot,
+  ];
+  item.optionGroups = undefined;
+  item.variants = [
+    { size: "中杯", temp: "冷" },
+    { size: "中杯", temp: "熱" },
+    { size: "大杯", temp: "冷" },
+  ];
+  assert.deepEqual(
+    effectiveGroups(d, item, item.cups[1])
+      .find((g) => g.role === "temperature")
+      ?.choices.map((c) => c.id),
+    ["cold", "warm", "hot"],
+  );
+  assert.deepEqual(
+    effectiveGroups(d, item, item.cups[0])
+      .find((g) => g.role === "temperature")
+      ?.choices.map((c) => c.id),
+    ["cold"],
+  );
+});
+
 test("單杯新增客製化依建立順序顯示在選填配料之前", () => {
   const d = document();
   const item = d.items[0];
