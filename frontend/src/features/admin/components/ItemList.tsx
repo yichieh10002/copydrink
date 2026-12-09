@@ -211,7 +211,13 @@ export function ItemList({
                     )
                     .join("、")}
                 </td>
-                <td>{item.active ? "上架" : "下架"}</td>
+                <td
+                  className={
+                    item.active ? undefined : "font-semibold text-red-700"
+                  }
+                >
+                  {item.active ? "上架" : "未上架"}
+                </td>
                 <td>
                   <div className="admin-row flex-nowrap">
                     <button
