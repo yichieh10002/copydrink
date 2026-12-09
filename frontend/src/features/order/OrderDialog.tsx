@@ -11,6 +11,7 @@ import {
   availableCups,
   effectiveGroups,
   formatPrice,
+  groupsForTemperature,
   priceFor,
   visibleCups,
 } from "@/lib/menu";
@@ -104,12 +105,14 @@ export function OrderDialog({
       own.find((g) => g.role === "temperature") ||
       item.optionGroups?.find((g) => g.role === "temperature") ||
       store.document.brand.optionGroups?.find((g) => g.role === "temperature");
-    if (!temperatureGroup || !tempChoices.length) return own;
+    if (!temperatureGroup || !tempChoices.length)
+      return groupsForTemperature(own, selectedTemp);
     const merged = { ...temperatureGroup, choices: tempChoices };
-    return own.some((g) => g.role === "temperature")
+    const allGroups = own.some((g) => g.role === "temperature")
       ? own.map((g) => (g.role === "temperature" ? merged : g))
       : [...own, merged];
-  }, [store, item, cup, tempChoices]);
+    return groupsForTemperature(allGroups, selectedTemp);
+  }, [store, item, cup, tempChoices, selectedTemp]);
   const choices = groups.map((group) => {
     const ids =
       group.mode === "fixed"
@@ -210,7 +213,25 @@ export function OrderDialog({
         if (!options.some((c) => c.size === cupSize))
           setCupSize(options[0].size);
       }
-      setSelected((old) => ({ ...old, [group.id]: [id] }));
+      setSelected((old) => {
+        const next = { ...old, [group.id]: [id] };
+        if (group.role === "temperature") {
+          const available = groupsForTemperature(groups, id);
+          for (const topping of groups.filter(
+            (entry) => entry.role === "topping",
+          )) {
+            const allowed = new Set(
+              available
+                .find((entry) => entry.id === topping.id)
+                ?.choices.map((choice) => choice.id),
+            );
+            next[topping.id] = (old[topping.id] || []).filter((choiceId) =>
+              allowed.has(choiceId),
+            );
+          }
+        }
+        return next;
+      });
       return;
     }
     setSelected((old) => {
