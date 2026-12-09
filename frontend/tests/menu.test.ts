@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   allTemperatureChoices,
   effectiveGroups,
+  groupsForTemperature,
   priceFor,
   storeFromPublication,
   visibleCups,
@@ -17,6 +18,50 @@ const cold = {
   temperature: "cold" as const,
 };
 const hot = { id: "hot", label: "熱飲", price: 5, temperature: "hot" as const };
+test("熱飲不顯示限冷配料，切回冷飲可再選", () => {
+  const groups = [
+    {
+      id: "temperature",
+      name: "冰量",
+      role: "temperature" as const,
+      kind: "single" as const,
+      required: true,
+      choices: [cold, hot],
+    },
+    {
+      id: "topping",
+      name: "配料",
+      role: "topping" as const,
+      kind: "multiple" as const,
+      required: false,
+      choices: [
+        { id: "jelly", label: "Q吉粉粿(限冷)", price: 10 },
+        { id: "pearl", label: "珍珠", price: 10 },
+      ],
+    },
+  ];
+  assert.deepEqual(
+    groupsForTemperature(groups, "hot")[1].choices.map((choice) => choice.id),
+    ["pearl"],
+  );
+  assert.deepEqual(
+    groupsForTemperature(groups, "cold")[1].choices.map((choice) => choice.id),
+    ["jelly", "pearl"],
+  );
+  assert.deepEqual(
+    groupsForTemperature(groups, "")[1].choices.map((choice) => choice.id),
+    ["jelly", "pearl"],
+  );
+  assert.deepEqual(
+    groups[1].choices.map((choice) => choice.id),
+    ["jelly", "pearl"],
+  );
+  const onlyCold = [
+    { ...groups[0] },
+    { ...groups[1], choices: groups[1].choices.slice(0, 1) },
+  ];
+  assert.equal(groupsForTemperature(onlyCold, "hot").length, 1);
+});
 function document(): MenuDocument {
   return {
     schemaVersion: 2,
