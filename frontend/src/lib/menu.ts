@@ -15,6 +15,22 @@ export function temperature(choice: Choice): "cold" | "warm" | "hot" {
       ? "warm"
       : "cold";
 }
+export function groupsForTemperature(
+  groups: OptionGroup[],
+  temperatureChoiceId: string,
+): OptionGroup[] {
+  const selected = groups
+    .find((group) => group.role === "temperature")
+    ?.choices.find((choice) => choice.id === temperatureChoiceId);
+  if (!selected || temperature(selected) === "cold") return groups;
+  return groups.flatMap((group) => {
+    if (group.role !== "topping") return [group];
+    const choices = group.choices.filter(
+      (choice) => !/[(（]限冷[)）]/.test(choice.label),
+    );
+    return choices.length ? [{ ...group, choices }] : [];
+  });
+}
 export function isActive(document: MenuDocument, item: MenuItem) {
   return (
     item.active &&
